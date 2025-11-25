@@ -25,6 +25,8 @@ const Dashboard = () => {
   const [taskToDelete, setTaskToDelete] = useState(null);
   const [currentTask, setCurrentTask] = useState(null); // For editing
   const [formData, setFormData] = useState({ title: '', description: '', status: 'pending' });
+  const [isSaving, setIsSaving] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   useEffect(() => {
     fetchTasks();
@@ -47,6 +49,7 @@ const Dashboard = () => {
 
   const confirmDelete = async () => {
     if (!taskToDelete) return;
+    setIsDeleting(true);
     try {
       await taskService.deleteTask(taskToDelete);
       fetchTasks();
@@ -56,6 +59,8 @@ const Dashboard = () => {
     } catch (err) {
       console.error(err);
       toast.error("Failed to delete task");
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -72,6 +77,7 @@ const Dashboard = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setIsSaving(true);
     try {
       if (currentTask) {
         await taskService.updateTask(currentTask._id, formData);
@@ -85,6 +91,8 @@ const Dashboard = () => {
     } catch (err) {
       console.error(err);
       toast.error("Failed to save task");
+    } finally {
+      setIsSaving(false);
     }
   };
 
@@ -202,7 +210,7 @@ const Dashboard = () => {
               </div>
             </div>
             <DialogFooter>
-              <Button type="submit">Save changes</Button>
+              <Button type="submit" isLoading={isSaving}>Save changes</Button>
             </DialogFooter>
           </form>
         </DialogContent>
@@ -218,7 +226,7 @@ const Dashboard = () => {
           </DialogHeader>
           <DialogFooter>
             <Button variant="outline" onClick={() => setIsDeleteModalOpen(false)}>Cancel</Button>
-            <Button variant="destructive" onClick={confirmDelete}>Delete</Button>
+            <Button variant="destructive" onClick={confirmDelete} isLoading={isDeleting}>Delete</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

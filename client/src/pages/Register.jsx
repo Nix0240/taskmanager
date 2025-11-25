@@ -13,9 +13,11 @@ const Register = () => {
   const [password, setPassword] = useState('');
   const navigate = useNavigate();
   const [error, setError] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setIsLoading(true);
     try {
       await api.post('/auth/register', { username, email, password });
       toast.success("Registration successful! Please login.");
@@ -23,6 +25,8 @@ const Register = () => {
     } catch (err) {
       setError('Registration failed. Try again.');
       toast.error("Registration failed");
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -50,7 +54,7 @@ const Register = () => {
               </div>
             </div>
             {error && <p className="text-red-500 text-sm mt-2">{error}</p>}
-            <Button className="w-full mt-4" type="submit">Register</Button>
+            <Button className="w-full mt-4" type="submit" isLoading={isLoading}>Register</Button>
           </form>
         </CardContent>
         <CardFooter className="flex justify-center">

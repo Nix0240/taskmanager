@@ -13,9 +13,11 @@ const Login = () => {
   const { login } = useAuth();
   const navigate = useNavigate();
   const [error, setError] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setIsLoading(true);
     try {
       await login(email, password);
       toast.success("Logged in successfully");
@@ -23,6 +25,8 @@ const Login = () => {
     } catch (err) {
       setError('Invalid credentials');
       toast.error("Invalid credentials");
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -46,7 +50,7 @@ const Login = () => {
               </div>
             </div>
             {error && <p className="text-red-500 text-sm mt-2">{error}</p>}
-            <Button className="w-full mt-4" type="submit">Login</Button>
+            <Button className="w-full mt-4" type="submit" isLoading={isLoading}>Login</Button>
           </form>
         </CardContent>
         <CardFooter className="flex justify-center">
