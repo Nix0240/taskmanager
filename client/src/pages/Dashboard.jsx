@@ -11,8 +11,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea"
 import { useTheme } from '../context/ThemeContext';
 import { ModeToggle } from "@/components/mode-toggle"
-import { Trash2, Edit, Plus, ClipboardList, LayoutDashboard } from "lucide-react"
+import { Trash2, Edit, Plus, ClipboardList, LayoutDashboard, ChevronLeft, ChevronRight } from "lucide-react"
 import { toast } from "sonner"
+import { Skeleton } from "@/components/ui/skeleton"
 
 const Dashboard = () => {
   const { user, logout, isAdmin } = useAuth();
@@ -27,18 +28,22 @@ const Dashboard = () => {
   const [formData, setFormData] = useState({ title: '', description: '', status: 'pending' });
   const [isSaving, setIsSaving] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [isLoadingTasks, setIsLoadingTasks] = useState(true);
 
   useEffect(() => {
     fetchTasks();
   }, [page]);
 
   const fetchTasks = async () => {
+    setIsLoadingTasks(true);
     try {
       const data = await taskService.getTasks(page, 5);
       setTasks(data.tasks);
       setTotalPages(data.totalPages);
     } catch (err) {
       console.error(err);
+    } finally {
+      setIsLoadingTasks(false);
     }
   };
 
@@ -119,7 +124,36 @@ const Dashboard = () => {
         </CardHeader>
         <CardContent>
           <div className="overflow-x-auto">
-            {tasks.length === 0 ? (
+            {isLoadingTasks ? (
+              <div className="space-y-4">
+                 <div className="rounded-md border">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead className="whitespace-nowrap">Title</TableHead>
+                        <TableHead className="whitespace-nowrap">Description</TableHead>
+                        <TableHead className="whitespace-nowrap">Status</TableHead>
+                        {isAdmin && <TableHead className="whitespace-nowrap">Created By</TableHead>}
+                        <TableHead className="whitespace-nowrap">Created At</TableHead>
+                        <TableHead className="whitespace-nowrap">Actions</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {[...Array(5)].map((_, i) => (
+                        <TableRow key={i}>
+                          <TableCell><Skeleton className="h-4 w-[150px]" /></TableCell>
+                          <TableCell><Skeleton className="h-4 w-[250px]" /></TableCell>
+                          <TableCell><Skeleton className="h-6 w-[80px] rounded-full" /></TableCell>
+                          {isAdmin && <TableCell><Skeleton className="h-4 w-[100px]" /></TableCell>}
+                          <TableCell><Skeleton className="h-4 w-[100px]" /></TableCell>
+                          <TableCell><Skeleton className="h-8 w-8 rounded-md" /></TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              </div>
+            ) : tasks.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-12 text-center">
                 <div className="bg-muted/50 p-4 rounded-full mb-4">
                   <ClipboardList className="h-12 w-12 text-muted-foreground" />
@@ -136,24 +170,26 @@ const Dashboard = () => {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Title</TableHead>
-                    <TableHead>Description</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>Created At</TableHead>
-                    <TableHead>Actions</TableHead>
+                    <TableHead className="whitespace-nowrap">Title</TableHead>
+                    <TableHead className="whitespace-nowrap">Description</TableHead>
+                    <TableHead className="whitespace-nowrap">Status</TableHead>
+                    {isAdmin && <TableHead className="whitespace-nowrap">Created By</TableHead>}
+                    <TableHead className="whitespace-nowrap">Created At</TableHead>
+                    <TableHead className="whitespace-nowrap">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {tasks.map((task) => (
                     <TableRow key={task._id}>
-                      <TableCell className="font-medium">{task.title}</TableCell>
-                      <TableCell className="max-w-[200px] truncate" title={task.description}>{task.description}</TableCell>
-                      <TableCell>
+                      <TableCell className="font-medium whitespace-nowrap max-w-[150px] truncate" title={task.title}>{task.title}</TableCell>
+                      <TableCell className="max-w-[200px] truncate whitespace-nowrap" title={task.description}>{task.description}</TableCell>
+                      <TableCell className="whitespace-nowrap">
                         <span className={`px-2 py-1 rounded-full text-xs font-semibold ${task.status === 'completed' ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-100' : 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-100'}`}>
                           {task.status}
                         </span>
                       </TableCell>
-                      <TableCell>{new Date(task.createdAt).toLocaleDateString()}</TableCell>
+                      {isAdmin && <TableCell className="whitespace-nowrap">{task.user?.username || 'Unknown'}</TableCell>}
+                      <TableCell className="whitespace-nowrap">{new Date(task.createdAt).toLocaleDateString()}</TableCell>
                       <TableCell className="flex gap-2">
                         <Button variant="ghost" size="icon" onClick={() => handleOpenModal(task)}>
                           <Edit className="h-4 w-4" />
@@ -173,9 +209,13 @@ const Dashboard = () => {
 
           {totalPages > 1 && (
             <div className="flex justify-center mt-4 gap-2">
-              <Button variant="outline" disabled={page === 1} onClick={() => setPage(p => p - 1)}>Previous</Button>
+              <Button variant="outline" size="icon" disabled={page === 1} onClick={() => setPage(p => p - 1)}>
+                <ChevronLeft className="h-4 w-4" />
+              </Button>
               <span className="flex items-center text-sm text-muted-foreground">Page {page} of {totalPages}</span>
-              <Button variant="outline" disabled={page >= totalPages} onClick={() => setPage(p => p + 1)}>Next</Button>
+              <Button variant="outline" size="icon" disabled={page >= totalPages} onClick={() => setPage(p => p + 1)}>
+                <ChevronRight className="h-4 w-4" />
+              </Button>
             </div>
           )}
         </CardContent>
